@@ -14,7 +14,6 @@ def load_clean_data():
     try:
         df = con.execute('SELECT * FROM read_parquet("data/orders_clean.parquet")').fetchdf()
     except Exception:
-        # Fallback: try loading as CSV if parquet fails
         df = pd.read_parquet("data/orders_clean.parquet")
     finally:
         con.close()
@@ -124,22 +123,21 @@ except Exception as e:
 st.title("🛒 Zippto Night Owl Interactive Dashboard")
 st.markdown("**16-week analysis of night delivery (00:00-04:00 IST)** vs day delivery")
 
-try:
-    col1, col2, col3, col4 = st.columns(4)
-    with col1: st.metric("Total Orders", f"{total_orders:,}")
-    with col2: st.metric("Total GMV", f"₹{total_gmv:,.0f}")
-    with col3: st.metric("Average Order Value (GMV)", f"₹{aov:.2f}")
-    with col4: st.metric("Night % of Orders", f"{night_pct:.1f}%")
+# KPI Row - use standard column assignment
+col1, col2, col3, col4 = st.columns(4)
+with col1: st.metric("Total Orders", f"{total_orders:,}")
+with col2: st.metric("Total GMV", f"₹{total_gmv:,.0f}")
+with col3: st.metric("Average Order Value (GMV)", f"₹{aov:.2f}")
+with col4: st.metric("Night % of Orders", f"{night_pct:.1f}%")
 
-    with col5, col6 := st.columns(2):
-        with col5:
-            st.metric("Night On-Time %", f"{night_ot:.1f}%")
-            st.metric("Night Contribution Margin", f"₹{night_margin:.2f}/order")
-        with col6:
-            st.metric("Day On-Time %", f"{day_ot:.1f}%")
-            st.metric("Day Contribution Margin", f"₹{day_margin:.2f}/order")
-except Exception as e:
-    st.error(f"Error displaying KPIs: {str(e)}")
+# Two columns for metrics
+col5, col6 = st.columns(2)
+with col5:
+    st.metric("Night On-Time %", f"{night_ot:.1f}%")
+    st.metric("Night Contribution Margin", f"₹{night_margin:.2f}/order")
+with col6:
+    st.metric("Day On-Time %", f"{day_ot:.1f}%")
+    st.metric("Day Contribution Margin", f"₹{day_margin:.2f}/order")
 
 st.markdown("---")
 
@@ -183,10 +181,11 @@ try:
         free_night = exp_data[(exp_data['experiment_group'] == 'free_delivery') & (exp_data['is_night'] == 1)]
         control_night = exp_data[(exp_data['experiment_group'] == 'control') & (exp_data['is_night'] == 1)]
         
-        with st.columns(2)[0]:
+        c1, c2 = st.columns(2)
+        with c1:
             st.metric("Free Delivery Night Orders", f"{len(free_night):,}")
             st.metric("Free Delivery AOV", f"₹{free_night['gmv'].mean():.2f}" if len(free_night) > 0 else "N/A")
-        with st.columns(2)[1]:
+        with c2:
             st.metric("Control Night Orders", f"{len(control_night):,}")
             st.metric("Control AOV", f"₹{control_night['gmv'].mean():.2f}" if len(control_night) > 0 else "N/A")
         
